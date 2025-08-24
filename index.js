@@ -1,6 +1,6 @@
 // === Constants ===
 const BASE = "https://fsa-crud-2aa9294fe819.herokuapp.com/api";
-const COHORT = ""; // Make sure to change this!
+const COHORT = "/2507"; // Make sure to change this!
 const API = BASE + COHORT;
 
 // === State ===
@@ -57,6 +57,37 @@ async function getGuests() {
   }
 }
 
+// Creates party
+async function createParty(party) {
+  try {
+    const response = await fetch(API + "/events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(party),
+    });
+    const result = await response.json();
+    await getParties();
+    return result.data;
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Deletes Party
+async function deleteParty(id) {
+  try {
+    await fetch(API + "/events/" + id, {
+      method: "DELETE",
+    });
+    selectedParty = undefined;
+    await getParties();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 // === Components ===
 
 /** Party name that shows more details about the party when clicked */
@@ -102,8 +133,12 @@ function SelectedParty() {
     <address>${selectedParty.location}</address>
     <p>${selectedParty.description}</p>
     <GuestList></GuestList>
+    <button>Delete Party</button>
   `;
   $party.querySelector("GuestList").replaceWith(GuestList());
+
+  const deleteButton = $party.querySelector("button");
+  deleteButton.addEventListener("click", () => deleteParty(selectedParty.id));
 
   return $party;
 }
@@ -128,6 +163,67 @@ function GuestList() {
   return $ul;
 }
 
+function partyForm() {
+  const form = document.createElement("form");
+
+  // Name
+  const nameLabel = document.createElement("label");
+  nameLabel.innerText = "Name";
+  const nameInput = document.createElement("input");
+  nameInput.name = "name";
+  nameInput.required = true;
+  nameLabel.appendChild(nameInput);
+  form.appendChild(nameLabel);
+
+  // Description
+  const descriptionLabel = document.createElement("label");
+  descriptionLabel.innerText = "Description";
+  const descriptionInput = document.createElement("input");
+  descriptionInput.name = "description";
+  descriptionInput.required = true;
+  descriptionLabel.appendChild(descriptionInput);
+  form.appendChild(descriptionLabel);
+
+  // Date
+  const dateLabel = document.createElement("label");
+  dateLabel.textContent = " Date ";
+  const dateInput = document.createElement("input");
+  dateInput.name = "date";
+  dateInput.type = "date";
+  dateInput.required = true;
+  dateLabel.appendChild(dateInput);
+  form.appendChild(dateLabel);
+
+  // Location
+  const locationLabel = document.createElement("label");
+  locationLabel.textContent = " Location ";
+  const locationInput = document.createElement("input");
+  locationInput.name = "location";
+  locationInput.required = true;
+  locationLabel.appendChild(locationInput);
+  form.appendChild(locationLabel);
+
+  // Button
+  const button = document.createElement("button");
+  button.textContent = "Add party";
+  form.appendChild(button);
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const date = new Date(data.get("date")).toISOString();
+
+    createParty({
+      name: data.get("name"),
+      description: data.get("description"),
+      date,
+      location: data.get("location"),
+    });
+  });
+
+  return form;
+}
+
 // === Render ===
 function render() {
   const $app = document.querySelector("#app");
@@ -137,6 +233,8 @@ function render() {
       <section>
         <h2>Upcoming Parties</h2>
         <PartyList></PartyList>
+        <h3>Add a new party</h3>
+        <partyform></partyform>
       </section>
       <section id="selected">
         <h2>Party Details</h2>
@@ -147,6 +245,7 @@ function render() {
 
   $app.querySelector("PartyList").replaceWith(PartyList());
   $app.querySelector("SelectedParty").replaceWith(SelectedParty());
+  $app.querySelector("partyform").replaceWith(partyForm());
 }
 
 async function init() {
